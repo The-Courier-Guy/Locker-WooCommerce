@@ -1,5 +1,1 @@
-<?php
-return array(
-	'dependencies' => array( 'react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities', 'wp-i18n' ),
-	'version'      => '7f606d4137bd320a03535a09dd440c9a',
-);
+<?php return array('dependencies' => array('react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities', 'wp-i18n'), 'version' => 'a7fa62d5dc617fd38a67beab24df90c6');

@@ -8,8 +8,33 @@
   let pudoModal
   let selectedRadio = null
   modalShown = false
+
+  function getShippingRadioInputs() {
+    const classicRadios = Array.from(
+      document.querySelectorAll('form.checkout input[type="radio"][name^="shipping_method["]')
+    )
+
+    const blockRadios = Array.from(
+      document.querySelectorAll(
+        '.wc-block-checkout__shipping-option input.wc-block-components-radio-control__input[type="radio"]'
+      )
+    )
+
+    return [...classicRadios, ...blockRadios]
+  }
+
+  function getSelectedShippingRadioInput() {
+    return getShippingRadioInputs().find((input) => input.checked) || null
+  }
+
+  function tagPudoShippingRadios() {
+    getShippingRadioInputs().forEach((input) => {
+      input.classList.add('pudo-shipping-radio')
+    })
+  }
+
   this.pudoShowModal = function () {
-    if (!this.modalShown && pudoModal) {
+    if (!modalShown && pudoModal) {
       pudoModal.style.display = 'block'
       map.invalidateSize()
       modalShown = true
@@ -52,41 +77,91 @@
   }
 
   function renderDisplayedLocker(message = '') {
-    let checkedRadio = $('input[name^="radio-control-"]:checked')
-      .filter(function () {
-        return this.id.toLowerCase().includes('pudo');
-      });
-    console.log('Checked radio button:', checkedRadio);
-    let radioVal = checkedRadio.val();
-    console.log('Checked radio button value:', radioVal);
+    let checkedRadio = $(getSelectedShippingRadioInput()).filter(function () {
+      return (this.id || '').toLowerCase().includes('pudo') || (this.value || '').toLowerCase().includes('pudo')
+    })
 
+    console.log('Checked radio button:', checkedRadio);
+
+    let radioVal = checkedRadio.val();
     let disablePlaceOrder = false;
 
+    console.log('Checked radio button value:', radioVal);
+
     if (radioVal && (radioVal.includes('l2l') || radioVal.includes('d2l'))) {
+      const hasLockerSelected = !!(window.selectedLocker && window.selectedLocker.trim() !== '')
+      const inlineMessage = message || (hasLockerSelected ? window.selectedLocker : 'No locker selected')
+      const inlineColor = (!hasLockerSelected || message) ? 'color: red;' : ''
+
       let labelClass = checkedRadio[0].name + '-' + radioVal.replace('-pudo', '') + '-pudo__label';
-
       let label = document.getElementById(labelClass);
-      let labelContent = label.innerHTML;
+      if (label) {
+        let labelContent = label.innerHTML;
 
-      if (labelContent.includes(' - ')) {
-        labelContent = labelContent.split(' - ')[0];
+        if (labelContent.includes(' - ')) {
+          labelContent = labelContent.split(' - ')[0];
+        }
+
+        let appendedText = ` - <strong> ${window.selectedLocker} </strong>`;
+
+        if (!window.selectedLocker) {
+          appendedText = ' - <strong style="color: red;"> No locker selected </strong>';
+          disablePlaceOrder = true;
+        }
+
+        if (message) {
+          appendedText = ` - <strong style="color: red;"> ${message} </strong>`;
+          disablePlaceOrder = true;
+        }
+
+        label.innerHTML = labelContent + appendedText;
       }
 
-      let appendedText = ` - <strong> ${window.selectedLocker} </strong>`;
-
-      if (!window.selectedLocker) {
-        appendedText = ' - <strong style="color: red;"> No locker selected </strong>';
-        disablePlaceOrder = true;
-      }
-      if (message) {
-        appendedText = ` - <strong style="color: red;"> ${message} </strong>`;
-        disablePlaceOrder = true;
+      // Classic checkout fallback: append inline status directly to the selected shipping label.
+      const $classicLabel = checkedRadio.closest('li, tr').find('label').first()
+      if ($classicLabel.length) {
+        $classicLabel.find('.pudo-locker-inline-status').remove()
+        $classicLabel.append(
+          ` <strong class="pudo-locker-inline-status" style="${inlineColor}">- ${inlineMessage}</strong>`
+        )
       }
 
-      label.innerHTML = labelContent + appendedText;
+      if (!hasLockerSelected || message) {
+        disablePlaceOrder = true
+      }
+    } else {
+      $('form.checkout .pudo-locker-inline-status').remove()
     }
 
-    document.querySelector('.wc-block-components-checkout-place-order-button').disabled = disablePlaceOrder;
+    const placeOrderBtn = document.querySelector('.wc-block-components-checkout-place-order-button')
+    if (placeOrderBtn) {
+      placeOrderBtn.disabled = disablePlaceOrder
+    }
+  }
+
+  function renderClassicCheckoutLockerStatus() {
+    const selectedMethod = getSelectedShippingRadioInput()
+
+    if (!selectedMethod) {
+      $('form.checkout .pudo-locker-inline-status').remove()
+      if (window.classicLockerMethod === '') {
+        return
+      }
+    }
+
+    const methodValue = (selectedMethod?.value || window.classicLockerMethod || '').toLowerCase()
+    const isLockerMethod = methodValue.includes('l2l') || methodValue.includes('d2l')
+    const hasLockerSelected = window.selectedLocker && window.selectedLocker.trim() !== ''
+
+    // Update submit button state
+    const $submitBtn = $('form.checkout button[name="woocommerce_checkout_place_order"], form.checkout input[type="submit"].button')
+    if (isLockerMethod && !hasLockerSelected) {
+      $submitBtn.prop('disabled', true)
+    } else {
+      $submitBtn.prop('disabled', false)
+    }
+
+    renderDisplayedLocker()
   }
 
   this.setDestinationLocker = async function (code, title, pudoMethod) {
@@ -96,7 +171,7 @@
       renderDisplayedLocker('Calculating shipping, please wait...')
       pudoModal.style.display = 'none'
 
-      const pm = $('input[name^="radio-control-"]:checked').val()?.toLowerCase()
+      const pm = (getSelectedShippingRadioInput()?.value || '').toLowerCase()
       if (pm !== pudoMethod) {
         pudoMethod = pm
       }
@@ -118,7 +193,7 @@
         namespace: 'pudo-shipping-for-woocommerce',
         data: data
       });
-      
+
       console.log('Cart update result:', result);
 
       renderDisplayedLocker()
@@ -128,8 +203,11 @@
       pudoModal.style.display = 'none'
 
     } else {
+      $('#pudo-locker-destination').val(code)
       $('#pudo-locker-destination-name').val(title)
       $('#pudo-locker-origin-name').val($('#pudo-locker-origin option:selected').text())
+
+      window.selectedLocker = code + ': ' + title
 
       const shippingMethodId = $('input[name="shipping_method[0]"]').attr('id')
       let pudoMethod
@@ -145,6 +223,9 @@
 
       await updateShippingMethod(shippingMethodId, code, title, pudoMethod)
       pudoModal.style.display = 'none'
+      modalShown = true
+      renderDisplayedLocker()
+      renderClassicCheckoutLockerStatus()
       // Re-enable interactions
       $('body').css('pointer-events', 'auto')
 
@@ -165,13 +246,40 @@
       // (Checkout)
       // Fire update checkout on change
       $('form.checkout').on(
-        'change',
+        'click',
         'input[name="shipping_method[0]"]',
-        function () {
-          this.modalShown = false
-          $('body').trigger('update_checkout')
+        async function () {
+          const selectedMethod = (this.value || '').toLowerCase()
+          const shippingMethodId = this.id || ''
+          const requiresLockerSelection = selectedMethod.includes('l2l') || selectedMethod.includes('d2l')
+
+          if (requiresLockerSelection) {
+            // Force a fresh locker choice after switching back to a locker shipping option.
+            window.selectedLocker = ''
+            $('#pudo-locker-destination').val('')
+            $('#pudo-locker-destination-name').val('')
+
+            if (shippingMethodId) {
+              window.classicLockerMethod = selectedMethod
+              try {
+                await updateShippingMethod(shippingMethodId, '', '', selectedMethod)
+                pudoReopenModal()
+              } catch (error) {
+                console.error('Failed clearing locker selection state:', error)
+              }
+            }
+          } else {
+            window.classicLockerMethod = ''
+          }
         }
       )
+
+      $(document).on('updated_checkout', function () {
+        renderClassicCheckoutLockerStatus()
+      })
+
+      // Initial button state check
+      renderClassicCheckoutLockerStatus()
 
       // Add markers to the map
       async function addMarker(title, code, address, lat, lng, markers) {
@@ -290,18 +398,18 @@
       )
 
       $(document).on(
-        'click',
-        'input[name^="radio-control-"]',
+        'change',
+        '.wc-block-checkout__shipping-option input.wc-block-components-radio-control__input',
         async function () {
           const val = $(this).val()
           const lowerVal = val.toLowerCase()
           let is2LMethod = false;
-           const $shippingContainer = $(this).closest(
-             '.wc-block-checkout__shipping-option, ' +
-             '.wp-block-woocommerce-checkout-shipping-methods-block, ' +
-             '[data-block-name="woocommerce/checkout-shipping-methods-block"]'
-           );
-           if (!$shippingContainer.length) return;
+          const $shippingContainer = $(this).closest(
+            '.wc-block-checkout__shipping-option, ' +
+            '.wp-block-woocommerce-checkout-shipping-methods-block, ' +
+            '[data-block-name="woocommerce/checkout-shipping-methods-block"]'
+          );
+          if (!$shippingContainer.length) return;
 
           if (lowerVal.includes('d2l') || lowerVal.includes('l2l')) {
             is2LMethod = true;
@@ -381,6 +489,18 @@
       // Define provider
       $(document).ready(
         function () {
+          tagPudoShippingRadios()
+
+          // Blocks can re-render checkout sections dynamically, so retag radios as they appear.
+          const observerTarget = document.querySelector('.wc-block-checkout') || document.body
+          if (observerTarget && typeof MutationObserver !== 'undefined') {
+            const radioObserver = new MutationObserver(function () {
+              tagPudoShippingRadios()
+            })
+
+            radioObserver.observe(observerTarget, {childList: true, subtree: true})
+          }
+
           // Add select2 to pudo selector
           const $lockerOrigin = $('#pudo-locker-origin')
           const $lockerDestination = $('#pudo-locker-destination')
@@ -402,7 +522,9 @@
             // When the user clicks on <span> (x), close the modal
             span.onclick = function () {
               pudoModal.style.display = 'none'
+              modalShown = true
               renderDisplayedLocker()
+              renderClassicCheckoutLockerStatus()
             }
 
           } else {
@@ -474,11 +596,47 @@
     }
   )
 
+  // Observe the Blocks place-order button and enforce disabled state whenever it
+  // appears or is re-rendered by React while a locker method is selected without a locker chosen.
+  function enforceBlocksPlaceOrderState() {
+    const btn = document.querySelector('.wc-block-components-checkout-place-order-button')
+    if (!btn) return
+
+    const selectedMethod = getSelectedShippingRadioInput()
+    if (!selectedMethod) return
+
+    const methodValue = (selectedMethod.value || '').toLowerCase()
+    const isLockerMethod = methodValue.includes('l2l') || methodValue.includes('d2l')
+    const hasLockerSelected = !!(window.selectedLocker && window.selectedLocker.trim() !== '')
+
+    if (isLockerMethod && !hasLockerSelected) {
+      btn.disabled = true
+    }
+  }
+
+  if (typeof MutationObserver !== 'undefined') {
+    const placeOrderObserver = new MutationObserver(function () {
+      enforceBlocksPlaceOrderState()
+    })
+    placeOrderObserver.observe(document.body, {childList: true, subtree: true})
+  }
+
   // check if the page is the checkout page and trigger the modal if a l2l/d2l shipping method is selected
   jQuery(document).ready(
     async function ($) {
-      const selectedShippingOption = $('input[name^="radio-control-"]:checked').val()?.toLowerCase()
+      tagPudoShippingRadios()
+
+      const selectedShippingOption = (getSelectedShippingRadioInput()?.value || '').toLowerCase()
       console.log('Selected shipping option on page load:', selectedShippingOption)
+
+      // Blocks: if a locker method is pre-selected on load with no locker, enforce disabled immediately
+      if (selectedShippingOption.includes('l2l') || selectedShippingOption.includes('d2l')) {
+        if (!window.selectedLocker) {
+          enforceBlocksPlaceOrderState()
+          renderDisplayedLocker()
+        }
+      }
+
       if (['ovn', 'eco', 'lox'].includes(selectedShippingOption) || selectedShippingOption?.startsWith('d2d')) {
         await wp.data.dispatch('wc/store/cart').applyExtensionCartUpdate({
           namespace: 'pudo-shipping-for-woocommerce',
@@ -495,8 +653,9 @@
         var retryDelay = 300
 
         function checkAndTriggerPudoModal() {
-          var radios = jQuery('input[type="radio"][id^="radio-control-"]')
-          let checkedRadio = $('.wc-block-checkout__shipping-option input[name^="radio-control-"]:checked')
+          const radios = jQuery('.wc-block-checkout__shipping-option input.wc-block-components-radio-control__input[type="radio"]')
+          const checkedRadioInput = getSelectedShippingRadioInput()
+          const checkedRadio = checkedRadioInput ? jQuery(checkedRadioInput) : jQuery()
 
           if (radios.length) {
             if (checkedRadio.length) {
@@ -521,6 +680,35 @@
 
         pudoModal = document.getElementById('pudoModal')
         checkAndTriggerPudoModal()
+
+        // Enforce button/message state on initial load for Classic checkout
+        // (shipping method may already be pre-selected with no locker chosen)
+        renderClassicCheckoutLockerStatus()
+
+        // Classic checkout form submission validation
+        $('form.checkout').on('submit', function (e) {
+          const selectedMethod = getSelectedShippingRadioInput()
+          if (!selectedMethod) {
+            return true
+          }
+
+          const methodValue = (selectedMethod.value || '').toLowerCase()
+          const isLockerMethod = methodValue.includes('l2l') || methodValue.includes('d2l')
+
+          if (isLockerMethod) {
+            const hasLockerSelected = window.selectedLocker && window.selectedLocker.trim() !== ''
+            if (!hasLockerSelected) {
+              e.preventDefault()
+              e.stopPropagation()
+              alert('Please select a locker before placing your order.')
+              modalShown = false
+              pudoShowModal()
+              return false
+            }
+          }
+
+          return true
+        })
       }
     }
   )

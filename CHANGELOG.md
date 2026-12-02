@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.7.1](https://github.com/The-Courier-Guy/Locker-WooCommerce/releases/tag/1.7.1)
+
+### Fixed
+
+- Various improvements to the checkout experience, including better handling of locker selection and shipping rate
+  display.
+- Improved feedback for errors during shipment creation.
+- Various bug fixes and code quality improvements.
+
+### Security
+
+- Enhanced protection against malicious or malformed input by sanitising and validating all relevant data.
+
+### Changed
+
+- Updated compatibility to WordPress 7.1 and WooCommerce 11.
+- Upgraded the bundled third-party libraries to their latest stable releases.
+
 ## [1.7.0](https://github.com/The-Courier-Guy/Locker-WooCommerce/releases/tag/1.7.0)
 
 ### Added
@@ -20,7 +38,8 @@
 
 ### Fixed
 
-- Fixed internationalisation by using the correct text domain (`pudo-shipping-for-woocommerce`) across all translatable strings.
+- Fixed internationalisation by using the correct text domain (`pudo-shipping-for-woocommerce`) across all translatable
+  strings.
 - Fixed taxonomy label generation logic (inverted condition fix).
 - Fixed unnecessary `__()` calls on non-dynamic strings.
 - Fixed global variable naming to use plugin prefix (`pudo_custom_post_types`).

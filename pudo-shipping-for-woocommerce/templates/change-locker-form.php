@@ -12,11 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="row">
 			<div class="col-12" id="locker-full-div">
 				<img style="width:300px"
-					src="
-					<?php
-						echo esc_url( plugin_dir_url( __FILE__ ) . '../dist/tcg_lockers.png' );
-					?>
-					">
+					src="<?php echo esc_url( plugin_dir_url( __FILE__ ) . '../dist/tcg_lockers.png' ); ?>">
 				<br>
 			</div>
 		</div>
@@ -31,14 +27,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php
 					wp_nonce_field( 'pudo_submit_shipment', 'pudo_nonce' );
 					?>
-					<input type="hidden" name="orderID" value="
-					<?php
-					echo esc_attr( $order_id );
-					?>
-					">
+					<input type="hidden" name="orderID" value="<?php echo esc_attr( $order_id ); ?>">
 					<input id="service-level-code" type="hidden" name="serviceLevelCode">
 					<input id="raw_pudo_method" type="hidden" name="raw_pudo_method"
-                           value="<?php echo esc_attr( $rawPudoMethod ); ?>">
+							value="<?php echo esc_attr( $rawPudoMethod ); ?>">
 
 					<div class="form-group z-formgroup">
 						<strong>Select Method</strong><br>
@@ -60,11 +52,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<?php
 								foreach ( $lockers as $pudo_locker ) :
 									?>
-									<option value="
-									<?php
-									echo esc_attr( $pudo_locker['code'] );
-									?>
-									"
+									<option value="<?php echo esc_attr( $pudo_locker['code'] ); ?>"
 											<?php
 											selected( $lockerOriginCode, $pudo_locker['code'] );
 											?>
@@ -85,11 +73,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<?php
 								foreach ( $lockers as $pudo_locker ) :
 									?>
-									<option value="
-									<?php
-									echo esc_attr( $pudo_locker['code'] );
-									?>
-									"
+									<option value="<?php echo esc_attr( $pudo_locker['code'] ); ?>"
 											<?php
 											selected( $lockerDestinationCode, $pudo_locker['code'] );
 											?>

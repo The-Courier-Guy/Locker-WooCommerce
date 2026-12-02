@@ -10,6 +10,8 @@ use WP_Error;
  */
 class PudoApi {
 
+
+
 	private static ?PudoApi $instance = null;
 
 	/**
@@ -255,13 +257,13 @@ class PudoApi {
 		return $mappedLockers;
 	}
 
-    /**
+	/**
 	 * @return array
 	 */
 	public function getAllLockerRates(): array {
 		$logger        = wc_get_logger();
 		$context       = array( 'source' => 'pudo-for-wc' );
-		$mappedLockers = get_transient( "pudo_All_Lockers_$this->apiURL" );
+		$mappedLockers = get_transient( md5( "pudo_All_Lockers_$this->apiURL" ) );
 
 		if ( ! $mappedLockers ) {
 			$mappedLockers = array();
@@ -293,7 +295,7 @@ class PudoApi {
 				 * when accessing the transient later.
 				 * */
 				$compressedLockers = gzcompress( serialize( $mappedLockers ) );
-				set_transient( "pudo_All_Lockers_$this->apiURL", base64_encode( $compressedLockers ), 24 * 60 * 60 );
+				set_transient( md5( "pudo_All_Lockers_$this->apiURL" ), base64_encode( $compressedLockers ), 24 * 60 * 60 );
 			} else {
 				$mappedLockers = array();
 			}
@@ -381,7 +383,7 @@ class PudoApi {
 				return $box;
 			}
 		}
-        foreach ( $boxes as $box ) {
+		foreach ( $boxes as $box ) {
 			if ( $box['type'] === $boxName ) {
 				return $box;
 			}
