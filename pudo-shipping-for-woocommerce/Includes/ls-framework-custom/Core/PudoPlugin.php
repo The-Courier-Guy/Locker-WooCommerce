@@ -51,7 +51,7 @@ class PudoPlugin {
 	public function init() {
 		$textDomain = $this->getPluginTextDomain();
 		$this->setOptions( get_option( $textDomain . '_options', array() ) );
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
 		do_action( $textDomain . '_init' );
 	}
 

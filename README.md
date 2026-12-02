@@ -8,9 +8,6 @@ From the root directory run ```npm install``` which install node packages in the
 
 Then run ```npm run build``` which will create an **assets** folder at root level which is not under version control.
 
-Finally run ```npm run finalise``` which copies the generated assets into **fortis-for-woocommerce/assets** which is
-under version control.
-
 ## PHPCS
 
 To test your phpcs, run ```vendor/bin/phpcs -ps pudo-shipping-for-woocommerce --standard=WordPress```.

@@ -11,6 +11,7 @@ use StdClass;
 class Pudo_Shipping_Settings {
 
 
+
 	const ADDRESS_LINE_1 = 'Address Line 1';
 	const ADDRESS_LINE_2 = 'Address Line 2';
 	const ADDRESS_LINE_3 = 'Address Line 3';

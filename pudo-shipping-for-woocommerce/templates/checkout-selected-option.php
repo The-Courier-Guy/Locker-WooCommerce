@@ -25,7 +25,7 @@ if ( empty( $selected_label ) ) {
 	<td>
 		<span id="pudo-selected-option-label" style="margin-right: 8px;">
 		<?php
-			echo esc_html( $selected_label );
+		echo esc_html( $selected_label );
 		?>
 		</span>
 		<button
@@ -33,11 +33,7 @@ if ( empty( $selected_label ) ) {
 				class="button"
 				id="pudo-change-option"
 				data-pudo-change="1"
-				data-pudo-method="
-				<?php
-				echo esc_attr( $selected_method ?? '' );
-				?>
-				"
+				data-pudo-method="<?php echo esc_attr( $selected_method ?? '' ); ?>"
 		>
 			<?php
 			echo esc_html__( 'Change Locker', 'pudo-shipping-for-woocommerce' );

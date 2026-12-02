@@ -1,9 +1,10 @@
 === The Courier Guy Locker Shipping for WooCommerce ===
 Tags: ecommerce, e-commerce, woocommerce, shipping, courier
+Requires plugin: woocommerce
 Requires at least: 6.0
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -40,9 +41,32 @@ Yes.
 1. Shipping settings
 2. Checkout option
 
-== Changelog ==
+== External services ==
+This plugin uses the following external services:
+The Courier Guy: https://thecourierguy.co.za/locker-courier-services/
+Checkout information, including names, addresses and telephone numbers, is sent to The Courier Guy for the
+purpose of calculating shipping rates and creating shipments. No other information is sent to The Courier Guy.
+The API used is fully described here: https://api-pudo.co.za/
 
-= 1.7.0 - April 29, 2026
+OpenStreetMap: https://www.openstreetmap.org/
+This plugin uses OpenStreetMap to display a map of locker locations. When the map is displayed, the visitor's
+IP address and the map viewport are sent to OpenStreetMap's tile servers in order to load the map tiles.
+See https://operations.osmfoundation.org/policies/tiles/ for the tile usage policy.
+
+== Notes for Developers ==
+Instructions on how to build the plugin from source code are available in the
+README.md file in the plugin's GitHub repository: https://github.com/The-Courier-Guy/Locker-WooCommerce
+
+== Changelog ==
+= 1.7.1 - December 2, 2026
+* Updated compatibility to WordPress 7.1 and WooCommerce 11.
+* Upgraded the bundled third-party libraries to their latest stable releases.
+* Various improvements to the checkout experience, including better handling of locker selection and shipping rate display.
+* Improved feedback for errors during shipment creation.
+* Enhanced protection against malicious or malformed input by sanitising and validating all relevant data.
+* Various bug fixes and code quality improvements.
+
+= 1.7.0 - July 20, 2026
 * Added ABSPATH constant checks to all plugin files for security hardening.
 * Added nonce verification for admin form submissions.
 * Added capability checks for post editing operations.

@@ -2,141 +2,137 @@
 
 use Pudo\Common\Request\ApiRequestBuilder;
 
-class PudoShippingData
-{
+class PudoShippingData {
 
-    private string $pudoMethod;
-    private bool $isShipment;
 
-    /**
-     * @param string $pudoMethod
-     * @param bool $isShipment
-     */
-    public function __construct(string $pudoMethod, bool $isShipment)
-    {
-        $this->pudoMethod = $pudoMethod;
-        $this->isShipment = $isShipment;
-    }
 
-    public const STANDARD_PARCEL = array(
-        'submitted_length_cm' => '1',
-        'submitted_width_cm'  => '1',
-        'submitted_height_cm' => '1',
-        'submitted_weight_kg' => '0.001',
-        'parcel_description'  => 'Standard flyer',
-    );
+	private string $pudoMethod;
+	private bool $isShipment;
 
-    public function buildCollectionDetails($settings, $locker = null): array
-    {
-        $collectionDetails = array();
+	/**
+	 * @param string $pudoMethod
+	 * @param bool   $isShipment
+	 */
+	public function __construct( string $pudoMethod, bool $isShipment ) {
+		$this->pudoMethod = $pudoMethod;
+		$this->isShipment = $isShipment;
+	}
 
-        if ($this->pudoMethod === 'L2L' || $this->pudoMethod === 'L2D') {
-            $collectionDetails['terminal_id'] = $locker;
-        } else {
-            $address                              = $settings['sender_addressline1'];
-            $collectionDetails['street_address']  = $settings['sender_addressline1'];
-            $collectionDetails['local_area']      = $settings['sender_suburb'];
-            $collectionDetails['city']            = $settings['sender_city'];
-            $collectionDetails['code']            = $settings['sender_postal_code'];
-            $collectionDetails['country']         = 'South Africa';
-            $collectionDetails['entered_address'] = "{$settings['sender_addressline1']}, {$settings['sender_city']}, {$settings['sender_postal_code']}, {$settings['sender_postal_code']}, {'South Africa'}";
-        }
+	public const STANDARD_PARCEL = array(
+		'submitted_length_cm' => '1',
+		'submitted_width_cm'  => '1',
+		'submitted_height_cm' => '1',
+		'submitted_weight_kg' => '0.001',
+		'parcel_description'  => 'Standard flyer',
+	);
 
-        if ($this->isShipment) {
-            $collectionDetails['name']          = $settings['sender_contact'];
-            $collectionDetails['email']         = $settings['sender_email'];
-            $collectionDetails['mobile_number'] = $settings['sender_phone'];
-        }
+	public function buildCollectionDetails( $settings, $locker = null ): array {
+		$collectionDetails = array();
 
-        return $collectionDetails;
-    }
+		if ( $this->pudoMethod === 'L2L' || $this->pudoMethod === 'L2D' ) {
+			$collectionDetails['terminal_id'] = $locker;
+		} else {
+			$address                              = $settings['sender_addressline1'];
+			$collectionDetails['street_address']  = $settings['sender_addressline1'];
+			$collectionDetails['local_area']      = $settings['sender_suburb'];
+			$collectionDetails['city']            = $settings['sender_city'];
+			$collectionDetails['code']            = $settings['sender_postal_code'];
+			$collectionDetails['country']         = 'South Africa';
+			$collectionDetails['entered_address'] = "{$settings['sender_addressline1']}, {$settings['sender_city']}, {$settings['sender_postal_code']}, {$settings['sender_postal_code']}, {'South Africa'}";
+		}
 
-    public function buildShippingDetails($order, $locker = null): array
-    {
-        $shippingDetails = array();
-        if ($this->pudoMethod === 'L2L' || $this->pudoMethod === 'D2L') {
-            $shippingDetails['terminal_id'] = $locker;
-        } else {
-            $streetAddress  = $order['street_address'];
-            $enteredAddress = "{$order['street_address']}, {$order['city']}, {$order['zone']}, {$order['zone']}, {$order['country']}";
+		if ( $this->isShipment ) {
+			$collectionDetails['name']          = $settings['sender_contact'];
+			$collectionDetails['email']         = $settings['sender_email'];
+			$collectionDetails['mobile_number'] = $settings['sender_phone'];
+		}
 
-            if (str_contains($streetAddress, ',')) {
-                $splitStreetAddress = explode(',', $streetAddress);
-                $streetAddress      = $splitStreetAddress[0];
-                $suburb             = trim($splitStreetAddress[1]);
-            }
+		return $collectionDetails;
+	}
 
-            $shippingDetails['lat']             = $order->shipping_address['latitude'] ?? '';
-            $shippingDetails['lng']             = $order->shipping_address['longitude'] ?? '';
-            $shippingDetails['street_address']  = $order['street_address'];
-            $shippingDetails['suburb']          = $order['zone'];
-            $shippingDetails['local_area']      = $order['city'];
-            $shippingDetails['city']            = $order['city'];
-            $shippingDetails['code']            = $order['code'];
-            $shippingDetails['zone']            = $order['zone'];
-            $shippingDetails['country']         = $order['country'];
-            $shippingDetails['entered_address'] = $enteredAddress;
-        }
+	public function buildShippingDetails( $order, $locker = null ): array {
+		$shippingDetails = array();
+		if ( $this->pudoMethod === 'L2L' || $this->pudoMethod === 'D2L' ) {
+			$shippingDetails['terminal_id'] = $locker;
+		} else {
+			$streetAddress  = $order['street_address'];
+			$enteredAddress = "{$order['street_address']}, {$order['city']}, {$order['zone']}, {$order['zone']}, {$order['country']}";
 
-        if ($this->isShipment) {
-            $shippingDetails['name']          = $order['name'];
-            $shippingDetails['email']         = $order['email'];
-            $shippingDetails['mobile_number'] = $order['mobile_number'];
-        }
+			if ( str_contains( $streetAddress, ',' ) ) {
+				$splitStreetAddress = explode( ',', $streetAddress );
+				$streetAddress      = $splitStreetAddress[0];
+				$suburb             = trim( $splitStreetAddress[1] );
+			}
 
-        return $shippingDetails;
-    }
+			$shippingDetails['lat']             = $order->shipping_address['latitude'] ?? '';
+			$shippingDetails['lng']             = $order->shipping_address['longitude'] ?? '';
+			$shippingDetails['street_address']  = $order['street_address'];
+			$shippingDetails['suburb']          = $order['zone'];
+			$shippingDetails['local_area']      = $order['city'];
+			$shippingDetails['city']            = $order['city'];
+			$shippingDetails['code']            = $order['code'];
+			$shippingDetails['zone']            = $order['zone'];
+			$shippingDetails['country']         = $order['country'];
+			$shippingDetails['entered_address'] = $enteredAddress;
+		}
 
-    public function buildParcels($data): array
-    {
-        if (isset($data['fittedBox'])) {
-            $parcel = array(
-                'submitted_length_cm' => $data['fittedBox']['length'],
-                'submitted_width_cm'  => $data['fittedBox']['width'],
-                'submitted_height_cm' => $data['fittedBox']['height'],
-                'submitted_weight_kg' => $data['fittedBox']['weight'],
-                'parcel_description'  => 'Standard flyer',
-            );
-        } elseif (!empty($data['parcels'])) {
-            $parcel = array(
-                'submitted_length_cm' => $data['parcels'][0]['dim1'] ?? self::STANDARD_PARCEL['submitted_length_cm'],
-                'submitted_width_cm'  => $data['parcels'][0]['dim2'] ?? self::STANDARD_PARCEL['submitted_width_cm'],
-                'submitted_height_cm' => $data['parcels'][0]['dim3'] ?? self::STANDARD_PARCEL['submitted_height_cm'],
-                'submitted_weight_kg' => $data['parcels'][0]['actmass'] ?? self::STANDARD_PARCEL['submitted_weight_kg'],
-                'parcel_description'  => $data['parcels'][0]['description'] ??
-                                         self::STANDARD_PARCEL['parcel_description'],
-            );
-        } else {
-            $parcel = self::STANDARD_PARCEL;
-        }
+		if ( $this->isShipment ) {
+			$shippingDetails['name']          = $order['name'];
+			$shippingDetails['email']         = $order['email'];
+			$shippingDetails['mobile_number'] = $order['mobile_number'];
+		}
 
-        return $parcel;
-    }
+		return $shippingDetails;
+	}
 
-    /**
-     * @param $order
-     * @param $service
-     * @param $data
-     * @param $method
-     *
-     * @return ApiRequestBuilder
-     */
-    public function initializeAPIRequestBuilder($order, $settings, $data, $method): ApiRequestBuilder
-    {
-        $collectionLocker = null;
-        if ($method === 'L2L' || $method === 'L2D') {
-            $collectionLocker = $data['pudo-source-locker'];
-        }
+	public function buildParcels( $data ): array {
+		if ( isset( $data['fittedBox'] ) ) {
+			$parcel = array(
+				'submitted_length_cm' => $data['fittedBox']['length'],
+				'submitted_width_cm'  => $data['fittedBox']['width'],
+				'submitted_height_cm' => $data['fittedBox']['height'],
+				'submitted_weight_kg' => $data['fittedBox']['weight'],
+				'parcel_description'  => 'Standard flyer',
+			);
+		} elseif ( ! empty( $data['parcels'] ) ) {
+			$parcel = array(
+				'submitted_length_cm' => $data['parcels'][0]['dim1'] ?? self::STANDARD_PARCEL['submitted_length_cm'],
+				'submitted_width_cm'  => $data['parcels'][0]['dim2'] ?? self::STANDARD_PARCEL['submitted_width_cm'],
+				'submitted_height_cm' => $data['parcels'][0]['dim3'] ?? self::STANDARD_PARCEL['submitted_height_cm'],
+				'submitted_weight_kg' => $data['parcels'][0]['actmass'] ?? self::STANDARD_PARCEL['submitted_weight_kg'],
+				'parcel_description'  => $data['parcels'][0]['description'] ??
+										self::STANDARD_PARCEL['parcel_description'],
+			);
+		} else {
+			$parcel = self::STANDARD_PARCEL;
+		}
 
-        $shippingLocker = null;
-        if ($method === 'L2L' || $method === 'D2L') {
-            $shippingLocker = $data['pudo-destination-locker'] ?? '';
-        }
+		return $parcel;
+	}
 
-        $shippingDetails   = $this->buildShippingDetails($order, $shippingLocker);
-        $collectionDetails = $this->buildCollectionDetails($settings, $collectionLocker);
-        $parcels           = $this->buildParcels($data);
+	/**
+	 * @param $order
+	 * @param $service
+	 * @param $data
+	 * @param $method
+	 *
+	 * @return ApiRequestBuilder
+	 */
+	public function initializeAPIRequestBuilder( $order, $settings, $data, $method ): ApiRequestBuilder {
+		$collectionLocker = null;
+		if ( $method === 'L2L' || $method === 'L2D' ) {
+			$collectionLocker = $data['pudo-source-locker'];
+		}
 
-        return new ApiRequestBuilder($shippingDetails, $collectionDetails, $method, $parcels);
-    }
+		$shippingLocker = null;
+		if ( $method === 'L2L' || $method === 'D2L' ) {
+			$shippingLocker = $data['pudo-destination-locker'] ?? '';
+		}
+
+		$shippingDetails   = $this->buildShippingDetails( $order, $shippingLocker );
+		$collectionDetails = $this->buildCollectionDetails( $settings, $collectionLocker );
+		$parcels           = $this->buildParcels( $data );
+
+		return new ApiRequestBuilder( $shippingDetails, $collectionDetails, $method, $parcels );
+	}
 }
