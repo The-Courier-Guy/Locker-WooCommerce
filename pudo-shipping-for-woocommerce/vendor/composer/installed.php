@@ -3,7 +3,7 @@
         'name' => 'pudo/pudo-shipping-for-woocommerce',
         'pretty_version' => 'dev-develop',
         'version' => 'dev-develop',
-        'reference' => '7a12877c5a7bf964fd1c1e6f2bb9b3c272444511',
+        'reference' => 'c3522b40c47f8d6ab9de3c69a627a639d8f5e57a',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -22,7 +22,7 @@
         'pudo/pudo-shipping-for-woocommerce' => array(
             'pretty_version' => 'dev-develop',
             'version' => 'dev-develop',
-            'reference' => '7a12877c5a7bf964fd1c1e6f2bb9b3c272444511',
+            'reference' => 'c3522b40c47f8d6ab9de3c69a627a639d8f5e57a',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

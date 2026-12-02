@@ -1,3 +1,11 @@
+= 1.7.1 - December 2, 2026
+* Updated compatibility to WordPress 7.1 and WooCommerce 11.
+* Upgraded the bundled third-party libraries to their latest stable releases.
+* Various improvements to the checkout experience, including better handling of locker selection and shipping rate display.
+* Improved feedback for errors during shipment creation.
+* Enhanced protection against malicious or malformed input by sanitising and validating all relevant data.
+* Various bug fixes and code quality improvements.
+
 = 1.7.0 - July 20, 2026
 * Added ABSPATH constant checks to all plugin files for security hardening.
 * Added nonce verification for admin form submissions.

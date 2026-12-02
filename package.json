@@ -1,6 +1,6 @@
 {
   "name": "woocommerce-plugin-pudo",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "title": "WooCommerce TCG Locker Plugin",
   "description": "![Banner](assets/image/pudo-logo.png)",
   "main": "index.js",
@@ -29,5 +29,15 @@
     "i18n:json": "$(which wp) i18n make-json languages --no-purge",
     "check-engines": "wp-scripts check-engines",
     "finalise": ""
+  },
+  "dependencies": {
+    "@popperjs/core": "^2.11.8",
+    "bootbox": "^6.0.4",
+    "bootstrap": "^5.3.8",
+    "datatables.net-dt": "^3.0.2",
+    "leaflet": "^1.9.4",
+    "leaflet-geosearch": "^4.4.0",
+    "leaflet.markercluster": "^1.5.3",
+    "select2": "^4.0.13"
   }
 }

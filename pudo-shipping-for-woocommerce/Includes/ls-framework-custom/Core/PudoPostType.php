@@ -145,9 +145,9 @@ class PudoPostType {
 				include $templateFilePath . 'form-field-wrapper.php';
 				$formField = ob_get_contents();
 				ob_end_clean();
-				
+
 				// cannot escape $formField as it may contain HTML, and escaping would break the HTML structure.
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo $formField;
 			}
 		);
@@ -373,7 +373,7 @@ class PudoPostType {
 				'singular_name'         => $displayName,
 
 				'search_items'          => sprintf(
-                /* translators: %s: The plural display name of the taxonomy */
+				/* translators: %s: The plural display name of the taxonomy */
 					__( 'Search %s', 'pudo-shipping-for-woocommerce' ),
 					$displayNamePlural
 				),
@@ -400,7 +400,7 @@ class PudoPostType {
 				'new_item_name'         => sprintf( __( 'New %s Name', 'pudo-shipping-for-woocommerce' ), $displayName ),
 
 				'choose_from_most_used' => sprintf(
-                    /* translators: %s: The plural display name of the taxonomy */
+				/* translators: %s: The plural display name of the taxonomy */
 					__( 'Choose from the most used %s', 'pudo-shipping-for-woocommerce' ),
 					$displayNamePlural
 				),
@@ -496,10 +496,10 @@ class PudoPostType {
 								if ( isset( $formField['readonly'] ) && $formField['readonly'] ) {
 									return;
 								}
-								
-								// phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+                                // phpcs:ignore WordPress.Security.NonceVerification.Missing
 								if ( isset( $_POST[ $field_id ] ) ) {
-									// phpcs:ignore WordPress.Security.NonceVerification.Missing
+                                    // phpcs:ignore WordPress.Security.NonceVerification.Missing
 									$value = sanitize_text_field( wp_unslash( $_POST[ $field_id ] ) );
 									update_post_meta( $post_id, $field_id, $value );
 								} else {

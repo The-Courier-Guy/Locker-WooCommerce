@@ -19,8 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			style="width:600px;"
 			value="<?php
 			echo esc_attr( $apiURL ?? '' );
-			?>"
-			onchange="credentialsValidation()">
+			?>">
 	<br>
 	<br>
 	<h5>The Courier Guy Locker API Key</h5>
@@ -30,8 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			style="width:600px;"
 			value="<?php
 			echo esc_attr( $apiKey ?? '' );
-			?>"
-			onchange="credentialsValidation()">
+			?>">
 	<span id="credentials-validation-span"></span>
 	<br>
 	<br>
@@ -49,13 +47,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<select name="pudo_use_osm_map">
 		<option value="true"
 				<?php
-				echo ( ( $pudoUseOSMMap ?? '' ) === 'true' ) ? 'selected' : '';
+				echo ( ( $pudoUseOSMMap ?? '' ) === '1' ) ? 'selected' : '';
 				?>
 		>True
 		</option>
 		<option value="false"
 				<?php
-				echo ( ( $pudoUseOSMMap ?? '' ) === 'false' || ( $pudoUseOSMMap ?? '' ) === '' ) ? 'selected' : '';
+				echo ( ( $pudoUseOSMMap ?? '' ) === '0' || ( $pudoUseOSMMap ?? '' ) === '' ) ? 'selected' : '';
 				?>
 		>False
 		</option>
@@ -70,24 +68,3 @@ if ( ! defined( 'ABSPATH' ) ) {
 			?>"
 	/>
 </form>
-
-<script>
-	function credentialsValidation() {
-	let apiKey = document.getElementById('api-key').value
-	let apiUrl = document.getElementById('api-url').value
-
-	if (apiKey && apiUrl) {
-		var xmlHttp = new XMLHttpRequest()
-		xmlHttp.open('GET', apiUrl + '/api/v1/lockers-data', false) // false for synchronous request
-		xmlHttp.setRequestHeader('Authorization', 'Bearer ' + apiKey)
-		xmlHttp.send(null)
-		if (xmlHttp.status === 200) {
-		document.getElementById('credentials-validation-span').innerHTML = '&#9745;'
-		} else {
-		document.getElementById('credentials-validation-span').innerHTML = '&#10005;'
-		}
-	}
-	}
-
-	credentialsValidation()
-</script>

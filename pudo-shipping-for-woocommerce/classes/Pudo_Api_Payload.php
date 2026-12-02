@@ -7,6 +7,7 @@ namespace Pudo\WooCommerce;
  */
 class Pudo_Api_Payload {
 
+
 	public static $r1;
 	public static $j;
 	protected static $log;

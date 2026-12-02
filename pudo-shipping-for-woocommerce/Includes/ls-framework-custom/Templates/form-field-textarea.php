@@ -1,4 +1,5 @@
 <?php
+
 defined( 'ABSPATH' ) || exit; ?>
 
 <textarea
@@ -15,6 +16,6 @@ defined( 'ABSPATH' ) || exit; ?>
 	?>
 >
 <?php
-	echo esc_textarea( $value );
+echo esc_textarea( $value );
 ?>
 </textarea>
