@@ -1,3 +1,8 @@
+/**
+ * Checkout locker selection for TCG Locker shipping methods.
+ *
+ * Copyright: © 2026 The Courier Guy
+ */
 (async function ($) {
   window.selectedLocker = ''
 
@@ -8,6 +13,32 @@
   let pudoModal
   let selectedRadio = null
   modalShown = false
+  let lockerMethodHelperMissingLogged = false
+
+  /**
+   * Whether a shipping method is a TCG Locker method that needs a locker selected.
+   *
+   * The check lives in pudo-locker-method.js, which is registered as a dependency of this
+   * script. If it has not loaded (for example this script was re-registered without its
+   * dependencies), no method is treated as a locker method, so the checkout keeps working
+   * and does not stop on an error.
+   *
+   * @param {string} shippingMethod Shipping method radio value.
+   * @return {boolean}
+   */
+  function requiresLockerSelection(shippingMethod) {
+    const helper = window.PudoLockerMethod
+    if (!helper || typeof helper.requiresLockerSelection !== 'function') {
+      if (!lockerMethodHelperMissingLogged) {
+        lockerMethodHelperMissingLogged = true
+        console.error('TCG Locker: pudo-locker-method.js is not loaded, so locker selection is switched off.')
+      }
+
+      return false
+    }
+
+    return helper.requiresLockerSelection(shippingMethod)
+  }
 
   function getShippingRadioInputs() {
     const classicRadios = Array.from(
@@ -88,7 +119,7 @@
 
     console.log('Checked radio button value:', radioVal);
 
-    if (radioVal && (radioVal.includes('l2l') || radioVal.includes('d2l'))) {
+    if (radioVal && requiresLockerSelection(radioVal)) {
       const hasLockerSelected = !!(window.selectedLocker && window.selectedLocker.trim() !== '')
       const inlineMessage = message || (hasLockerSelected ? window.selectedLocker : 'No locker selected')
       const inlineColor = (!hasLockerSelected || message) ? 'color: red;' : ''
@@ -150,7 +181,7 @@
     }
 
     const methodValue = (selectedMethod?.value || window.classicLockerMethod || '').toLowerCase()
-    const isLockerMethod = methodValue.includes('l2l') || methodValue.includes('d2l')
+    const isLockerMethod = requiresLockerSelection(methodValue)
     const hasLockerSelected = window.selectedLocker && window.selectedLocker.trim() !== ''
 
     // Update submit button state
@@ -251,9 +282,9 @@
         async function () {
           const selectedMethod = (this.value || '').toLowerCase()
           const shippingMethodId = this.id || ''
-          const requiresLockerSelection = selectedMethod.includes('l2l') || selectedMethod.includes('d2l')
+          const needsLocker = requiresLockerSelection(selectedMethod)
 
-          if (requiresLockerSelection) {
+          if (needsLocker) {
             // Force a fresh locker choice after switching back to a locker shipping option.
             window.selectedLocker = ''
             $('#pudo-locker-destination').val('')
@@ -386,7 +417,7 @@
           const val = $(this).val()
           const lowerVal = val.toLowerCase()
 
-          if (lowerVal.includes('d2l') || lowerVal.includes('l2l')) {
+          if (requiresLockerSelection(lowerVal)) {
             isBlocks = true
             pudoMethod = lowerVal
             if ((window.selectedLocker || '') === '') {
@@ -411,7 +442,7 @@
           );
           if (!$shippingContainer.length) return;
 
-          if (lowerVal.includes('d2l') || lowerVal.includes('l2l')) {
+          if (requiresLockerSelection(lowerVal)) {
             is2LMethod = true;
             isBlocks = true
             pudoMethod = lowerVal
@@ -606,7 +637,7 @@
     if (!selectedMethod) return
 
     const methodValue = (selectedMethod.value || '').toLowerCase()
-    const isLockerMethod = methodValue.includes('l2l') || methodValue.includes('d2l')
+    const isLockerMethod = requiresLockerSelection(methodValue)
     const hasLockerSelected = !!(window.selectedLocker && window.selectedLocker.trim() !== '')
 
     if (isLockerMethod && !hasLockerSelected) {
@@ -630,7 +661,7 @@
       console.log('Selected shipping option on page load:', selectedShippingOption)
 
       // Blocks: if a locker method is pre-selected on load with no locker, enforce disabled immediately
-      if (selectedShippingOption.includes('l2l') || selectedShippingOption.includes('d2l')) {
+      if (requiresLockerSelection(selectedShippingOption)) {
         if (!window.selectedLocker) {
           enforceBlocksPlaceOrderState()
           renderDisplayedLocker()
@@ -660,7 +691,7 @@
           if (radios.length) {
             if (checkedRadio.length) {
               var checkedValue = (checkedRadio.val() || '').toLowerCase()
-              if (checkedValue.includes('l2l') || checkedValue.includes('d2l')) {
+              if (requiresLockerSelection(checkedValue)) {
                 isBlocks = true
                 pudoMethod = checkedValue
                 modalShown = false
@@ -693,7 +724,7 @@
           }
 
           const methodValue = (selectedMethod.value || '').toLowerCase()
-          const isLockerMethod = methodValue.includes('l2l') || methodValue.includes('d2l')
+          const isLockerMethod = requiresLockerSelection(methodValue)
 
           if (isLockerMethod) {
             const hasLockerSelected = window.selectedLocker && window.selectedLocker.trim() !== ''

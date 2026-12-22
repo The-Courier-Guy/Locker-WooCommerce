@@ -3,7 +3,7 @@
 namespace Pudo\WooCommerce;
 
 /**
- *  Copyright: © 2025 The Courier Guy
+ *  Copyright: © 2026 The Courier Guy
  */
 class Pudo_Api_Exception extends \Exception {
 
