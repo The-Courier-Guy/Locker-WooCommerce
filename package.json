@@ -1,11 +1,11 @@
 {
   "name": "woocommerce-plugin-pudo",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "title": "WooCommerce TCG Locker Plugin",
   "description": "![Banner](assets/image/pudo-logo.png)",
   "main": "index.js",
   "engines": {
-    "node": ">=16.13.0",
+    "node": ">=18.0.0",
     "npm": ">=8.0.0"
   },
   "devDependencies": {

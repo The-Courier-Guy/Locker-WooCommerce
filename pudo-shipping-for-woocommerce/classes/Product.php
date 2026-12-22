@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Copyright: © 2025 The Courier Guy.
+ * Copyright: © 2026 The Courier Guy.
  *
  * @author The Courier Guy / Pudo
  */

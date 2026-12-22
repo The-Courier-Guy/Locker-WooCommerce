@@ -2,11 +2,11 @@
 
 namespace Pudo\WooCommerce;
 
-use Pudo\Common\Service\PudoShippingService;
+use Pudo\Vendor\Tcg\Common\Lockers\Service\PudoShippingService;
 use StdClass;
 
 /**
- *  Copyright: © 2025 The Courier Guy
+ *  Copyright: © 2026 The Courier Guy
  */
 class Pudo_Shipping_Settings {
 
@@ -15,6 +15,39 @@ class Pudo_Shipping_Settings {
 	const ADDRESS_LINE_1 = 'Address Line 1';
 	const ADDRESS_LINE_2 = 'Address Line 2';
 	const ADDRESS_LINE_3 = 'Address Line 3';
+
+	/**
+	 * Locker services that the bundled the-courier-guy/common library (v1.0.0 to v1.0.2) no longer
+	 * lists, although pudo/pudo-common v0.5.2 did. Merchants may have overrides saved for them.
+	 * Remove an entry once the library lists it again.
+	 */
+	const ADDITIONAL_RATE_OPTIONS = array(
+		'D2KXL-ECO' => 'TCG Locker D2KXL - ECO',
+		'P2PXS-ECO' => 'TCG Locker P2PXS - ECO',
+		'P2PS-ECO'  => 'TCG Locker P2PS - ECO',
+		'P2PM-ECO'  => 'TCG Locker P2PM - ECO',
+		'P2LXS-ECO' => 'TCG Locker P2LXS - ECO',
+		'P2LS-ECO'  => 'TCG Locker P2LS - ECO',
+		'P2LM-ECO'  => 'TCG Locker P2LM - ECO',
+		'P2KXS-ECO' => 'TCG Locker P2KXS - ECO',
+		'P2KS-ECO'  => 'TCG Locker P2KS - ECO',
+		'P2KM-ECO'  => 'TCG Locker P2KM - ECO',
+		'P2DXS-ECO' => 'TCG Locker P2DXS - ECO',
+		'P2DS-ECO'  => 'TCG Locker P2DS - ECO',
+		'P2DM-ECO'  => 'TCG Locker P2DM - ECO',
+		'K2PXS-ECO' => 'TCG Locker K2PXS - ECO',
+		'K2PS-ECO'  => 'TCG Locker K2PS - ECO',
+		'K2PM-ECO'  => 'TCG Locker K2PM - ECO',
+	);
+
+	/**
+	 * Locker services that can have a label or price override.
+	 *
+	 * @return string[] Service code => label.
+	 */
+	public static function getRateOptions(): array {
+		return PudoShippingService::getRateOptions() + self::ADDITIONAL_RATE_OPTIONS;
+	}
 
 	/**
 	 * Generate the fields for settings for the plugin
@@ -122,7 +155,7 @@ class Pudo_Shipping_Settings {
 				'Select a service to add or remove label override.',
 				'pudo-shipping-for-woocommerce'
 			),
-			'options'     => PudoShippingService::getRateOptions(),
+			'options'     => self::getRateOptions(),
 			'default'     => '',
 			'class'       => 'pudo-override-per-service',
 		);
@@ -137,7 +170,7 @@ class Pudo_Shipping_Settings {
 				'Select a service to add or remove price rate override.',
 				'pudo-shipping-for-woocommerce'
 			),
-			'options'     => PudoShippingService::getRateOptions(),
+			'options'     => self::getRateOptions(),
 			'default'     => '',
 			'class'       => 'pudo-override-per-service',
 		);

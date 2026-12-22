@@ -1,3 +1,12 @@
+= 1.8.0 - December 22, 2026
+* Updated compatibility to PHP 8.3. PHP 8.1 is now the minimum version.
+* Replaced the bundled locker library with the shared The Courier Guy common library, given its own namespace so it no longer clashes with The Courier Guy for WooCommerce when both plugins are active.
+* Kept the label and price overrides of the 16 locker services the shared library no longer lists (P2P, P2L, P2K, P2D and K2P in XS, S and M, and D2KXL). Saved overrides are no longer lost when the settings are saved.
+* The locker selection window no longer opens, and Place Order is no longer disabled, when a The Courier Guy shipping method is chosen on the classic or Blocks checkout.
+* Orders shipped with another shipping method, such as The Courier Guy, no longer get TCG Locker shipment details or the "Create The Courier Guy Locker Shipment" order action on the classic checkout.
+* Locker to Locker orders on the classic checkout are charged the Locker to Locker rate again and keep the chosen locker. Deliver to a Locker is now selected when the checkout loads, and the order cannot be placed until a locker is chosen.
+* A shopper who changes delivery type on the Blocks checkout, for example from Locker to Locker to Locker to Door, now gets an order for the type chosen last. A quick change could leave a Locker to Door order without the "Create The Courier Guy Locker Shipment" order action, or save a door delivery as a locker one.
+
 = 1.7.1 - December 2, 2026
 * Updated compatibility to WordPress 7.1 and WooCommerce 11.
 * Upgraded the bundled third-party libraries to their latest stable releases.

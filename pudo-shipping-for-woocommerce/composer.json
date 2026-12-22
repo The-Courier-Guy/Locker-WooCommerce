@@ -10,6 +10,42 @@
     }
   ],
   "require": {
-    "pudo/pudo-common": "0.5.2"
+    "the-courier-guy/common": "^1.0"
+  },
+  "scripts": {
+    "prefix-namespaces": [
+      "strauss",
+      "@composer dump-autoload"
+    ],
+    "post-install-cmd": [
+      "@prefix-namespaces"
+    ],
+    "post-update-cmd": [
+      "@prefix-namespaces"
+    ]
+  },
+  "extra": {
+    "strauss": {
+      "target_directory": "vendor-prefixed",
+      "namespace_prefix": "Pudo\\Vendor\\",
+      "classmap_prefix": "Pudo_Vendor_",
+      "constant_prefix": "PUDO_VENDOR_",
+      "packages": [
+        "the-courier-guy/common"
+      ],
+      "exclude_from_copy": {
+        "file_patterns": [
+          "#the-courier-guy/common/src/(Models|Packing|Shopify)/#",
+          "#the-courier-guy/common/tests/#",
+          "#the-courier-guy/common/(CHANGELOG|README)\\.md$#",
+          "#the-courier-guy/common/composer\\.json$#"
+        ]
+      },
+      "delete_vendor_packages": false,
+      "classmap_output": false
+    }
+  },
+  "require-dev": {
+    "brianhenryie/strauss": "^0.32"
   }
 }

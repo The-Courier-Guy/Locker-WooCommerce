@@ -1,7 +1,10 @@
 <?php
 
-use Pudo\Common\Request\ApiRequestBuilder;
+use Pudo\Vendor\Tcg\Common\Lockers\Request\ApiRequestBuilder;
 
+/**
+ *  Copyright: © 2026 The Courier Guy
+ */
 class PudoShippingData {
 
 

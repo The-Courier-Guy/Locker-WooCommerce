@@ -6,10 +6,12 @@ defined( 'ABSPATH' ) || exit;
 
 use PudoShippingData;
 use WC_Order;
-use Pudo\Common\Service\PudoShippingService;
+use Pudo\Vendor\Tcg\Common\Lockers\Service\PudoShippingService;
 use Automattic\WooCommerce\Blocks\Utils\CartCheckoutUtils;
 use WC_Blocks_Utils;
 
+use Pudo_Checkout_Method;
+use Pudo_Checkout_Options;
 use Pudo_WCOrderUtility;
 
 use WC_Tax;
@@ -17,7 +19,7 @@ use WC_Tax;
 use function WC;
 
 /**
- *  Copyright: © 2025 The Courier Guy
+ *  Copyright: © 2026 The Courier Guy
  */
 class Pudo_Shipping_Method extends \WC_Shipping_Method {
 
@@ -248,10 +250,11 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 				$pudoshippingRate ? $pudoshippingRate->get_label() : 'The Courier Guy Locker'
 			);
 			$item->set_method_id( 'pickup_dropoff' );
+			$item->set_instance_id( $pudoshippingRate ? $pudoshippingRate->get_instance_id() : $this->instance_id );
 			$item->set_total( $pudoshippingRate ? $pudoshippingRate->get_cost() : 0 );
 			$item->set_taxes(
 				array(
-					'total' => $pudoshippingRate->get_taxes() ?? 0,
+					'total' => $pudoshippingRate ? $pudoshippingRate->get_taxes() : array(),
 				)
 			);
 			$order->add_item( $item );
@@ -831,6 +834,7 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 		}
 		$transientKey        = md5( 'pudo_shipping_rates_' . $packageHash . '_' . $destinationLocker );
 		$transientFreeKey    = md5( "free_shipping_{$packageHash}_{$destinationLocker}" );
+		$transientOptionsKey = md5( 'pudo_shipping_options_' . $packageHash . '_' . $destinationLocker );
 		$rates               = get_transient( $transientKey );
 		$freeShippingChanged = get_transient( $transientFreeKey ) !== ( $freeShippingFinal ? 'free' : 'not_free' );
 
@@ -849,6 +853,13 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 
 		if ( $rates && ! $freeShippingChanged ) {
 			$this->rates = $rates;
+
+			// The classic checkout draws its locker and door options from these; without them a cached
+			// refresh dropped the "Deliver to a Locker" option.
+			$cachedOptions = get_transient( $transientOptionsKey );
+			if ( is_string( $cachedOptions ) && '' !== $cachedOptions ) {
+				$this->optionsParams = $cachedOptions;
+			}
 
 			if ( ! has_action( 'woocommerce_review_order_after_shipping', array( $this, 'addPudoShippingRateOptions' ) ) ) {
 				add_action(
@@ -874,9 +885,10 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 			parse_str( wp_unslash( $_POST['post_data'] ), $postData );
 		}
 
-		// Gather shipping method value
+		// Gather shipping method value. A TCG Locker rate id posted by the classic checkout is reduced to its
+		// delivery type ("l2l-pudo"), the only value its rate is priced from.
 		$sp = isset( $postData['shipping_method'][0] )
-				? sanitize_text_field( $postData['shipping_method'][0] )
+				? Pudo_Checkout_Method::normalise_posted( sanitize_text_field( $postData['shipping_method'][0] ) )
 				: '';
 
 		// Begin validation
@@ -1102,6 +1114,7 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 		);
 
 		set_transient( $transientKey, $this->rates, 60 * 5 );
+		set_transient( $transientOptionsKey, (string) $this->optionsParams, 60 * 5 );
 		set_transient( $transientFreeKey, $freeShippingFinal ? 'free' : 'not_free', 15 );
 
 		add_action( 'woocommerce_review_order_after_shipping', array( $this, 'addPudoShippingRateOptions' ), 10, 2 );
@@ -1218,6 +1231,7 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 
 			// If it's an array, get the first element, otherwise use the string directly
 			$method = is_array( $shippingMethod ) ? $shippingMethod[0] : $shippingMethod;
+			$method = Pudo_Checkout_Method::normalise_posted( (string) $method );
 			if ( str_starts_with( $method, 'l2d-pudo' ) || str_starts_with( $method, 'd2d-pudo' ) ) {
 				return true;
 			}
@@ -1263,6 +1277,18 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 		$data           = wp_parse_args( $data, $defaults );
 		$overrideValue  = $this->get_option( $key );
 		$overrideValues = json_decode( $overrideValue, true );
+		if ( ! is_array( $overrideValues ) ) {
+			$overrideValues = array();
+		}
+
+		// Show saved overrides for services that are no longer listed. The admin script
+		// rebuilds the saved value from the rows shown, so a missing row deletes the override.
+		$data['options'] = (array) $data['options'];
+		foreach ( array_keys( $overrideValues ) as $service_code ) {
+			if ( ! isset( $data['options'][ $service_code ] ) ) {
+				$data['options'][ $service_code ] = (string) $service_code;
+			}
+		}
 		ob_start();
 		?>
 		<tr valign="top">
@@ -1540,9 +1566,7 @@ class Pudo_Shipping_Method extends \WC_Shipping_Method {
 						$exclusivePrice = $rateData['rate_excluding_vat'] ?? $price;
 						$vatCharge      = (float) $price - $exclusivePrice;
 						if ( $iteratedMethod === 'L2L' ) {
-							$optionsParams             = json_decode( $this->optionsParams );
-							$optionsParams['L2LPrice'] = $price;
-							$this->optionsParams       = json_encode( $optionsParams );
+							$this->optionsParams = Pudo_Checkout_Options::with_value( $this->optionsParams, 'L2LPrice', $price );
 						}
 						$iteratedPrice = $freeShipping ? 0.00 : $price;
 

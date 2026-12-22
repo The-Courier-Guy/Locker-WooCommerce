@@ -2,11 +2,11 @@
 
 namespace Pudo\WooCommerce;
 
-use Pudo\Common\Processor\APIProcessor;
+use Pudo\Vendor\Tcg\Common\Lockers\Processor\APIProcessor;
 use WP_Error;
 
 /**
- *  Copyright: © 2025 The Courier Guy
+ *  Copyright: © 2026 The Courier Guy
  */
 class PudoApi {
 

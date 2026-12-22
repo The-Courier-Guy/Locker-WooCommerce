@@ -5,9 +5,10 @@
  * Description: The Courier Guy Locker WP & WooCommerce Shipping functionality.
  * Author: The Courier Guy
  * Author URI: https://www.thecourierguy.co.za/
- * Version: 1.7.1
+ * Version: 1.8.0
  * Plugin Slug: wp-plugin-pudo-for-wc
  * Text Domain: pudo-shipping-for-woocommerce
+ * Requires PHP: 8.1
  * Requires plugins: woocommerce
  * WP tested up to: 7.1
  * WC requires at least: 9.0
@@ -20,7 +21,7 @@ use Pudo\WooCommerce\Pudo_Shipping_Method;
 use Pudo\WooCommerce\PudoApi;
 
 /**
- *  Copyright: © 2025 The Courier Guy
+ *  Copyright: © 2026 The Courier Guy
  */
 // Ensure the WP Absolute path is defined
 if ( ! defined( 'ABSPATH' ) ) {
@@ -31,7 +32,23 @@ require_once 'Includes/ls-framework-custom/Core/PudoPluginDependencies.php';
 require_once 'Includes/ls-framework-custom/Core/PudoPlugin.php';
 require_once 'Includes/ls-framework-custom/Core/PudoPostType.php';
 
-require_once 'vendor/autoload.php';
+// The bundled the-courier-guy/common library, copied into vendor-prefixed/ by Strauss
+// (composer prefix-namespaces) under Pudo\Vendor\, so it cannot clash with another
+// plugin's copy of the same library, such as The Courier Guy for WooCommerce.
+spl_autoload_register(
+	function ( $class_name ) {
+		$prefix = 'Pudo\\Vendor\\Tcg\\Common\\';
+		if ( ! str_starts_with( $class_name, $prefix ) ) {
+			return;
+		}
+
+		$file = __DIR__ . '/vendor-prefixed/the-courier-guy/common/src/'
+			. str_replace( '\\', '/', substr( $class_name, strlen( $prefix ) ) ) . '.php';
+		if ( file_exists( $file ) ) {
+			require_once $file;
+		}
+	}
+);
 
 // Register and activation of plugin
 // Dependent on WooCommerce being installed
@@ -96,6 +113,7 @@ add_action(
 						true
 					) && empty( $data['locker_code'] ) ) {
 						WC()->session->set( 'chosen_shipping_methods', array() );
+						pudo_remember_blocks_chosen_method( (string) $data['pudo_method'] );
 
 						return;
 					}
@@ -138,9 +156,13 @@ add_action(
 					WC()->cart->calculate_shipping();
 
 					$packages = WC()->shipping->get_packages();
+					pudo_remember_blocks_chosen_method( $pudoMethod, $packages );
 					$chosen   = WC()->session->get( 'chosen_shipping_methods', array() );
 					foreach ( $packages as $package_index => $package ) {
 						foreach ( $package['rates'] as $rate_id => $rate ) {
+							if ( ! pudo_is_tcg_locker_rate_id( $rate_id ) ) {
+								continue;
+							}
 							if ( ( str_starts_with( $pudoMethod, 'd2l' ) || str_starts_with(
 								$pudoMethod,
 								'l2l'
@@ -171,6 +193,47 @@ add_action(
 		);
 	}
 );
+
+/**
+ * Keeps the delivery type the shopper just picked on the Blocks checkout in the session.
+ *
+ * The order is saved from the "pudo-shipping-method-block" session value. Until now that value was only refreshed when
+ * rates were calculated afresh, so a shopper who changed delivery type while the cached rates were still served
+ * (Locker to Locker is selected when the checkout loads; picking Locker to Door within 15 seconds) had the order saved
+ * with the earlier type: "no-pudo" with no Create Shipment action, or a locker order for a door delivery.
+ *
+ * @param string $pudo_method The value the checkout script sent, in lower case (l2d-pudo, eco, ...).
+ * @param array  $packages    Shipping packages with their rates, to restore the rate id's own case (ECO).
+ *
+ * @return void
+ */
+function pudo_remember_blocks_chosen_method( string $pudo_method, array $packages = array() ): void {
+	$pudo_method = strtolower( trim( sanitize_text_field( $pudo_method ) ) );
+	if ( '' === $pudo_method || ! WC()->session ) {
+		return;
+	}
+
+	$chosen = '';
+	if ( in_array( $pudo_method, array( 'l2l-pudo', 'l2d-pudo', 'd2l-pudo' ), true ) ) {
+		$chosen = $pudo_method;
+	} else {
+		foreach ( $packages as $package ) {
+			foreach ( $package['rates'] ?? array() as $rate_id => $rate ) {
+				// A Door to Door rate id is the service code alone (ECO), so the rate's method says whose it is.
+				$is_ours = $rate instanceof WC_Shipping_Rate && 'pickup_dropoff' === $rate->get_method_id();
+				if ( $is_ours && strtolower( (string) $rate_id ) === $pudo_method ) {
+					$chosen = (string) $rate_id;
+					break 2;
+				}
+			}
+		}
+	}
+
+	// Another plugin's rate, or one that is no longer offered: leave the session as it is.
+	if ( '' !== $chosen ) {
+		WC()->session->set( 'pudo-shipping-method-block', $chosen );
+	}
+}
 
 function pudo_store_locker_code_in_session() {
 	check_ajax_referer( 'wc_custom_nonce', 'nonce' );
@@ -205,6 +268,23 @@ function pudo_store_locker_code_in_session() {
 add_action( 'woocommerce_thankyou', 'pudo_update_locker_code_on_order', 10, 1 );
 
 /**
+ * Whether a shipping rate id comes from this plugin (TCG Locker).
+ *
+ * TCG Locker rate ids are "pickup_dropoff:<code>:<instance>:<type>" or "<type>-pudo".
+ * Other plugins, such as The Courier Guy, also put L2L and D2L service codes in their
+ * rate ids, so those must not be treated as TCG Locker methods.
+ *
+ * @param string $rate_id Shipping rate id or stored shipping method.
+ *
+ * @return bool
+ */
+function pudo_is_tcg_locker_rate_id( $rate_id ) {
+	$rate_id = strtolower( trim( (string) $rate_id ) );
+
+	return str_starts_with( $rate_id, 'pickup_dropoff:' ) || 1 === preg_match( '/^(l2l|d2l|l2d|d2d)-pudo/', $rate_id );
+}
+
+/**
  * Resolve a stored TCG Locker method string to a canonical family key.
  *
  * @param string $method
@@ -215,6 +295,11 @@ function pudo_get_method_family( $method ) {
 	$normalized_method = strtoupper( trim( (string) $method ) );
 
 	if ( $normalized_method === '' || $normalized_method === 'NO-PUDO' ) {
+		return '';
+	}
+
+	// Another plugin's rate id, e.g. "the_courier_guy:5:L2LS-ECO".
+	if ( str_contains( $normalized_method, ':' ) && ! pudo_is_tcg_locker_rate_id( $normalized_method ) ) {
 		return '';
 	}
 
@@ -253,7 +338,14 @@ function pudo_update_locker_code_on_order( $order_id ) {
 	$existing_order_method = (string) $order->get_meta( 'pudo_method', true );
 	$method_source         = 'session';
 
-	if ( $chosen_methods !== '' && str_contains( $chosen_methods, 'l2d-pudo' ) ) {
+	// Another method ships this order, e.g. The Courier Guy's D2LS-ECO on the classic checkout. The TCG Locker
+	// session values were refreshed while its rates were calculated and do not describe this order.
+	$shipped_by_another_method = Pudo_Order_Shipping::is_shipped_by_another_method( Pudo_Order_Shipping::method_ids( $order ) );
+
+	if ( $shipped_by_another_method ) {
+		$pudoMethod    = 'no-pudo';
+		$method_source = 'other_shipping_method';
+	} elseif ( $chosen_methods !== '' && str_contains( $chosen_methods, 'l2d-pudo' ) ) {
 		$pudoMethod = (string) WC()->session->get( 'pudo-shipping-method-l2d', '' );
 	} elseif ( $chosen_methods !== '' && str_starts_with( $chosen_methods, 'd2d-pudo' ) ) {
 		$pudoMethod = 'd2d-pudo';
@@ -271,7 +363,7 @@ function pudo_update_locker_code_on_order( $order_id ) {
 	}
 
 	// On thankyou, session values can be missing. Keep the already-persisted checkout method.
-	if ( ( $pudoMethod === '' || $pudoMethod === 'no-pudo' ) && $existing_order_method !== '' && $existing_order_method !== 'no-pudo' ) {
+	if ( ! $shipped_by_another_method && ( $pudoMethod === '' || $pudoMethod === 'no-pudo' ) && $existing_order_method !== '' && $existing_order_method !== 'no-pudo' ) {
 		$pudoMethod    = $existing_order_method;
 		$method_source = 'order_meta_fallback';
 	}
@@ -281,6 +373,7 @@ function pudo_update_locker_code_on_order( $order_id ) {
 
 	// If session resolves to a different shipping family than what checkout already persisted, trust the order value.
 	if (
+			! $shipped_by_another_method &&
 			$existing_method_family !== '' &&
 			$resolved_method_family !== '' &&
 			$existing_method_family !== $resolved_method_family
@@ -488,6 +581,9 @@ function pudo_custom_update_shipping_rate_cost( $rates, $package ) {
 	}
 
 	foreach ( $rates as $rate_id => $rate ) {
+		if ( ! pudo_is_tcg_locker_rate_id( $rate_id ) ) {
+			continue;
+		}
 		// Check for L2D
 		if ( str_contains( $rate_id, 'l2d' ) ) {
 			$rates[ $rate_id ]->cost = $pudoL2dRate['cost'] ?? 0;
@@ -858,12 +954,21 @@ function pudo_register_pudo_js_resources() {
 		true
 	);
 
+	$locker_method_js_path = plugin_dir_path( __FILE__ ) . 'dist/js/pudo-locker-method.js';
+	wp_register_script(
+		'pudo-locker-method-js',
+		plugins_url( '/dist/js/pudo-locker-method.js', __FILE__ ),
+		array(),
+		$plugin_version . '.' . filemtime( $locker_method_js_path ),
+		true
+	);
+
 	$pudoJsPath = plugin_dir_path( __FILE__ ) . 'dist/js/pudo.js';
 	wp_deregister_script( 'pudo_js' );
 	wp_enqueue_script(
 		'pudo_js',
 		plugins_url( '/dist/js/pudo.js', __FILE__ ),
-		array( 'jquery', 'pudo-leaflet-js', 'wp-data', 'wc-blocks-data-store' ),
+		array( 'jquery', 'pudo-leaflet-js', 'wp-data', 'wc-blocks-data-store', 'pudo-locker-method-js' ),
 		$plugin_version . '.' . filemtime( $pudoJsPath ),
 		true
 	);
@@ -1494,6 +1599,11 @@ function pudo_normalize_order_method_for_change_locker( $raw_pudo_method ) {
 	$normalized = strtoupper( (string) $raw_pudo_method );
 
 	if ( $normalized === '' ) {
+		return '';
+	}
+
+	// Another plugin's rate id, e.g. "the_courier_guy:5:L2LS-ECO".
+	if ( str_contains( $normalized, ':' ) && ! pudo_is_tcg_locker_rate_id( $normalized ) ) {
 		return '';
 	}
 
